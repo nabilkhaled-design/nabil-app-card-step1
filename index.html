@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My first card app</title>
+
+<!--
+  STEP ONE of our flashcard app.
+  One card, one reveal button, two answer buttons, and the next date
+  worked out by the simplest rule there is.
+
+  Everything is in this one file. Nothing to install.
+  The three things you change are marked CHANGE ME.
+-->
+
+<style>
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: #fbf7f1;
+    color: #191c20;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    justify-content: center;
+  }
+
+  main {
+    width: 100%;
+    max-width: 480px;
+    padding: 22px 20px 34px;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 13px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: #a8491b;
+    font-weight: 700;
+  }
+
+  .top .count { color: #8b949e; letter-spacing: 0; text-transform: none; font-weight: 400; }
+
+  .stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    padding: 26px 0;
+  }
+
+  .label {
+    font-size: 13px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: #8b949e;
+    margin: 0 0 14px;
+  }
+
+  .word {
+    font-size: 46px;
+    line-height: 1.15;
+    font-weight: 700;
+    margin: 0;
+    word-break: break-word;
+  }
+
+  .answer-word { color: #0f5f5c; }
+
+  button {
+    font: inherit;
+    border: none;
+    border-radius: 16px;
+    padding: 20px 18px;
+    font-size: 19px;
+    font-weight: 700;
+    cursor: pointer;
+    width: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  #reveal {
+    background: #0f5f5c;
+    color: #fff;
+    margin-top: 30px;
+  }
+
+  .row { display: flex; gap: 12px; margin-top: 30px; }
+
+  .no  { background: #f7e3da; color: #8f3410; }
+  .yes { background: #dcefe9; color: #0b4a47; }
+
+  .note {
+    margin: 18px 0 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: #525c68;
+  }
+
+  .big-date {
+    font-size: 28px;
+    font-weight: 700;
+    color: #0f5f5c;
+    margin: 0 0 8px;
+  }
+
+  .again {
+    background: #ffffff;
+    border: 2px solid #d6d2ca;
+    color: #191c20;
+    margin-top: 26px;
+  }
+
+  .reset {
+    display: block;
+    width: 100%;
+    background: none;
+    color: #8b949e;
+    font-size: 14px;
+    font-weight: 400;
+    padding: 14px;
+    margin-top: 8px;
+  }
+
+  [hidden] { display: none !important; }
+</style>
+</head>
+
+<body>
+<main>
+  <div class="top">
+    <span>My first card app</span>
+    <span class="count" id="count">answered 0 times</span>
+  </div>
+
+  <!-- screen 1: the question -->
+  <section class="stage" id="front">
+    <p class="label">Front</p>
+    <p class="word" id="question"></p>
+    <button id="reveal">Show answer</button>
+  </section>
+
+  <!-- screen 2: the answer and the two buttons -->
+  <section class="stage" id="back" hidden>
+    <p class="label">Back</p>
+    <p class="word answer-word" id="answer"></p>
+    <div class="row">
+      <button class="no" id="wrong">I forgot</button>
+      <button class="yes" id="right">I got it</button>
+    </div>
+  </section>
+
+  <!-- screen 3: what the maths decided -->
+  <section class="stage" id="done" hidden>
+    <p class="label">Next review</p>
+    <p class="big-date" id="wait"></p>
+    <p class="note" id="date"></p>
+    <button class="again" id="again">Study it again now</button>
+  </section>
+
+  <button class="reset" id="reset">Start over (forget everything)</button>
+</main>
+
+<script>
+  // ------------------------------------------------------------------
+  // 1. THE CARD
+  //    CHANGE ME: put a word from your class here.
+  // ------------------------------------------------------------------
+  const question = "go";          // CHANGE ME  (the front)
+  const answer   = "went";        // CHANGE ME  (the back)
+
+  // ------------------------------------------------------------------
+  // 2. WHAT THE CARD REMEMBERS
+  //    days = how many days this card waits before it comes back.
+  //    It starts at 0, because you have never seen it.
+  // ------------------------------------------------------------------
+  let days = 0;
+  let answered = 0;
+
+  // ------------------------------------------------------------------
+  // 3. THE WHOLE MATHS, IN FIVE LINES
+  //    Forgot it?      come back tomorrow.
+  //    First time?     come back tomorrow.
+  //    Remembered it?  wait twice as long as last time.
+  // ------------------------------------------------------------------
+  function nextWait(days, right) {
+    if (!right) return 1;
+    if (days < 1) return 1;
+    return days * 2;      // CHANGE ME: make this * 3 and watch the dates
+  }
+
+  // Turns a number of days into a real date we can read.
+  function dateAfter(n) {
+    const d = new Date();
+    d.setDate(d.getDate() + n);
+    return d.toLocaleDateString(undefined, {
+      weekday: "long", day: "numeric", month: "long"
+    });
+  }
+
+  // ------------------------------------------------------------------
+  // 4. THE SCREENS
+  //    The page never does the maths. It calls nextWait() and shows
+  //    whatever comes back. Same design as the real app.
+  // ------------------------------------------------------------------
+  const frontEl  = document.getElementById("front");
+  const backEl   = document.getElementById("back");
+  const doneEl   = document.getElementById("done");
+  const countEl  = document.getElementById("count");
+
+  function showWhich(screen) {
+    frontEl.hidden = screen !== "front";
+    backEl.hidden  = screen !== "back";
+    doneEl.hidden  = screen !== "done";
+  }
+
+  document.getElementById("question").textContent = question;
+  document.getElementById("answer").textContent = answer;
+
+  document.getElementById("reveal").onclick = () => showWhich("back");
+
+  function answerCard(right) {
+    days = nextWait(days, right);
+    answered = answered + 1;
+
+    document.getElementById("wait").textContent =
+      days === 1 ? "tomorrow" : "in " + days + " days";
+    document.getElementById("date").textContent =
+      "That is " + dateAfter(days) + ".";
+    countEl.textContent = "answered " + answered + (answered === 1 ? " time" : " times");
+
+    showWhich("done");
+  }
+
+  document.getElementById("right").onclick = () => answerCard(true);
+  document.getElementById("wrong").onclick = () => answerCard(false);
+
+  document.getElementById("again").onclick = () => showWhich("front");
+
+  document.getElementById("reset").onclick = () => {
+    days = 0;
+    answered = 0;
+    countEl.textContent = "answered 0 times";
+    showWhich("front");
+  };
+</script>
+</body>
+</html>
